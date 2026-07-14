@@ -70,7 +70,7 @@ export function makeEnemy(pos: V2, facing: number | null, taker: boolean): Unit 
     speed: 2.6, turnRate: 6,
     viewCone: (80 * Math.PI) / 180, viewRange: 11,
     weapon: taker ? WEAPONS.pistol : WEAPONS.ak,
-    reaction: 1 + Math.random() * 0.8, kickTime: 0.6,
+    reaction: 1.15 + Math.random() * 0.9, kickTime: 0.6,
     aimT: 0, fireCd: 0, stunT: 0, moving: false, target: null,
     path: [], pathI: 0, wantDoor: null,
     alerted: false, seen: false, everSeen: false, lastKnown: null,

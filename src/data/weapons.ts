@@ -44,12 +44,12 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
   },
   ak: {
     id: 'ak', name: 'AKM',
-    damage: 26, rof: 4, aimTime: 0.55, range: 11,
-    baseAcc: 0.5, endAcc: 0.2, moveAccMult: 0.5, noise: 12, pitch: 190,
+    damage: 24, rof: 3.5, aimTime: 0.6, range: 11,
+    baseAcc: 0.42, endAcc: 0.14, moveAccMult: 0.5, noise: 12, pitch: 190,
   },
   pistol: {
     id: 'pistol', name: 'Pistol',
-    damage: 20, rof: 3, aimTime: 0.45, range: 8,
-    baseAcc: 0.45, endAcc: 0.15, moveAccMult: 0.6, noise: 9, pitch: 340,
+    damage: 18, rof: 3, aimTime: 0.5, range: 8,
+    baseAcc: 0.36, endAcc: 0.12, moveAccMult: 0.6, noise: 9, pitch: 340,
   },
 };

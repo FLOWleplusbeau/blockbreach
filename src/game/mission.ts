@@ -7,7 +7,7 @@ import { makeAI, noiseHeard, updateEnemyAI, type EnemyAI } from './enemy';
 import { findPath } from './nav';
 import { addWaypoint, deleteFrom, newPlan, setThrow, planEnd, type GoCode, type TrooperPlan } from './plan';
 import { makeEnemy, makeTrooper, moveAlongPath, type Unit } from './unit';
-import { World, type Door } from './world';
+import { Tile, World, type Door } from './world';
 
 export type Phase = 'plan' | 'run' | 'won' | 'lost';
 
@@ -131,10 +131,10 @@ export class Mission {
   /** Release every trooper holding on this go-code. */
   fireGo(code: GoCode) {
     let released = 0;
-    for (const plan of this.plans) {
+    for (let i = 0; i < this.plans.length; i++) {
+      const plan = this.plans[i];
       if (plan.state === 'hold' && plan.wps[plan.cur]?.goCode === code) {
-        plan.cur++;
-        plan.state = 'idle';
+        this.beginThrowOrAdvance(plan, this.troopers[i]);
         released++;
       }
     }
@@ -167,13 +167,14 @@ export class Mission {
     return clamped;
   }
 
+  /** Flashbangs are stopped by walls only — troopers crack doors to roll them through. */
   clampThrow(origin: V2, target: V2): V2 {
     const d = dist(origin, target);
     if (d < 0.01) return { ...target };
     const dx = (target.x - origin.x) / d;
     const dy = (target.y - origin.y) / d;
     const max = Math.min(d, 8);
-    const hit = this.world.raycast(origin.x, origin.y, dx, dy, max, (x, y) => this.world.blocksSight(x, y));
+    const hit = this.world.raycast(origin.x, origin.y, dx, dy, max, (x, y) => this.world.tile(x, y) === Tile.Wall);
     const reach = Math.max(0.3, hit - 0.3);
     return v2(origin.x + dx * reach, origin.y + dy * reach);
   }
@@ -269,13 +270,9 @@ export class Mission {
             }
             if (res !== 'moving' && res !== 'blocked') {
               if (wp.facing !== null) u.baseFacing = wp.facing;
-              if (wp.throwTo) {
-                plan.state = 'throw';
-                plan.throwT = 0.45;
-                u.baseFacing = angleTo(u.pos, wp.throwTo);
-              } else {
-                this.finishWaypoint(plan);
-              }
+              // order: hold for the go-code first, throw on release, then move on
+              if (wp.goCode) plan.state = 'hold';
+              else this.beginThrowOrAdvance(plan, u);
             }
           }
           break;
@@ -288,7 +285,8 @@ export class Mission {
             const to = wp?.throwTo ?? u.pos;
             this.grenades.push({ from: { ...u.pos }, to: { ...to }, pos: { ...u.pos }, t: 0 });
             if (wp) wp.throwTo = null;
-            this.finishWaypoint(plan);
+            plan.cur++;
+            plan.state = 'idle';
           }
           break;
         }
@@ -300,10 +298,12 @@ export class Mission {
     }
   }
 
-  private finishWaypoint(plan: TrooperPlan) {
+  private beginThrowOrAdvance(plan: TrooperPlan, u: Unit) {
     const wp = plan.wps[plan.cur];
-    if (wp?.goCode) {
-      plan.state = 'hold';
+    if (wp?.throwTo) {
+      plan.state = 'throw';
+      plan.throwT = 0.45;
+      u.baseFacing = angleTo(u.pos, wp.throwTo);
     } else {
       plan.cur++;
       plan.state = 'idle';
@@ -344,7 +344,9 @@ export class Mission {
           if (!u.alive) continue;
           const d = dist(u.pos, g.pos);
           if (d <= STUN_RADIUS && this.world.lineOfSight(g.pos, u.pos)) {
-            u.stunT = Math.max(u.stunT, clamp(4.2 - 0.5 * d, 1.5, 4.2));
+            // trained troopers shake it off twice as fast
+            const mult = u.team === 'swat' ? 0.45 : 1;
+            u.stunT = Math.max(u.stunT, clamp(4.2 - 0.5 * d, 1.5, 4.2) * mult);
             u.aimT = 0;
             u.target = null;
           }

@@ -74,6 +74,8 @@ export function updateCombat(world: World, units: Unit[], dt: number, out: Comba
     u.fireCd = 1 / u.weapon.rof;
     const d = dist(u.pos, t.pos);
     let acc = lerp(u.weapon.baseAcc, u.weapon.endAcc, Math.min(1, d / u.weapon.range));
+    // desperate fire past effective range — possible, just bad
+    if (d > u.weapon.range) acc = Math.max(0.07, acc * (1 - (d - u.weapon.range) / u.weapon.range));
     if (t.moving) acc *= 0.65;
     if (u.moving) acc *= u.weapon.moveAccMult;
     if (u.team === 'swat' && !t.alerted) acc = Math.min(0.98, acc * 1.3); // the drop on an unaware target
